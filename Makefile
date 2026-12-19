@@ -3,7 +3,7 @@ CLOJURE ?= clojure
 PYTHON ?= python3
 COMPOSE ?= podman compose
 
-.PHONY: all build test test-clojure test-site serve container-build container-up clean
+.PHONY: all build test test-clojure test-site repl serve container-build container-up clean
 
 all: build
 
@@ -17,6 +17,9 @@ test-clojure:
 
 test-site: build
 	$(PYTHON) -m unittest discover -s site/tests -p '*_test.py' -v
+
+repl:
+	$(CLOJURE) -M -e "(require '[sclj.core :refer :all])" -r
 
 serve:
 	$(HUGO) server --source site --destination public --bind 0.0.0.0 --port 1313 --panicOnWarning

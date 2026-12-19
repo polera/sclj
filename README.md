@@ -2,6 +2,21 @@
 
 A small Clojure library providing classic Scheme built-in functions (`add1`, `sub1`, `car`, `cdr`, `null?`, `atom?`, `foldl`, `foldr`, `iota`, etc.) with zero `clojure.core` symbol conflicts.
 
+## Quickstart
+
+Start a Clojure REPL with all Scheme built-ins available without a namespace prefix:
+
+```sh
+make repl
+```
+
+```clojure
+user=> (add1 (cadr '(10 20 30)))
+21
+user=> (iota 5 1 2)
+(1 3 5 7 9)
+```
+
 ## Usage
 
 ```clojure
