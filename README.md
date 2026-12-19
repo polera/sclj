@@ -1,22 +1,19 @@
 # sclj
 
-A small Clojure library providing classic Scheme built-in functions (`add1`, `sub1`, `car`, `cdr`, `null?`, `atom?`, `foldl`, `foldr`, `iota`, etc.) with zero `clojure.core` symbol conflicts.
+A small Clojure library providing classic Scheme built-in functions (`add1`, `sub1`, `car`, `cdr`, `null?`, `atom?`, `foldl`, `foldr`, `iota`, etc.) with zero `clojure.core` symbol conflicts. Compatible with Clojure (JVM), ClojureScript, Babashka, and jank.
 
 ## Quickstart
 
-Start a Clojure REPL with all Scheme built-ins available without a namespace prefix:
+Start a REPL with all Scheme built-ins available without a namespace prefix:
 
 ```sh
-make repl
+make repl       # Clojure (JVM)
+make bb-repl    # Babashka
+make jank-repl  # jank (also starts an nREPL server)
+make cljs-repl  # ClojureScript on Node
 ```
 
-Or use Babashka for fast startup:
-
-```sh
-make bb-repl
-```
-
-For editor integration, start an nREPL server with Clojure (`make nrepl`) or Babashka (`make bb-nrepl`).
+For editor integration on JVM Clojure or Babashka, start an nREPL server with `make nrepl` or `make bb-nrepl`.
 
 ```clojure
 user=> (add1 (cadr '(10 20 30)))

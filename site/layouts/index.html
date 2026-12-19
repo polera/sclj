@@ -10,10 +10,12 @@
 
 <section id="quickstart">
   <h2>Quickstart</h2>
-  <p>Start a REPL with all Scheme built-ins available without a namespace prefix using Clojure or Babashka:</p>
+  <p>Start a REPL with Scheme built-ins ready to use on Clojure, ClojureScript, Babashka, or jank:</p>
   <pre><code>make repl
-make bb-repl</code></pre>
-  <p>Or start an nREPL server for editor integration with <code>make nrepl</code> or <code>make bb-nrepl</code>.</p>
+make bb-repl
+make jank-repl
+make cljs-repl</code></pre>
+  <p>Or start an nREPL server for editor integration with <code>make nrepl</code> or <code>make bb-nrepl</code> (<code>make jank-repl</code> starts one automatically).</p>
   <pre><code>user=&gt; (add1 (cadr '(10 20 30)))
 21
 user=&gt; (iota 5 1 2)

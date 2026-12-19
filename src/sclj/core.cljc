@@ -1,12 +1,10 @@
 (ns sclj.core
-  "Scheme built-in functions and utilities for Clojure.
+  "Scheme built-in functions and utilities for Clojure, ClojureScript, Babashka, and jank.
 
   Designed with zero `clojure.core` symbol conflicts so it can be used via
-  `(:require [sclj.core :as s])` or `(:require [sclj.core :refer :all])`.")
-
-;; ---------------------------------------------------------------------------
-;; Arithmetic & Numbers
-;; ---------------------------------------------------------------------------
+  `(:require [sclj.core :as s])` or `(:require [sclj.core :refer :all])`."
+  #?(:cljs (:require-macros [sclj.core]))
+  (:require [clojure.string :as str]))
 
 (defn add1
   "Returns `n` plus 1."
@@ -21,23 +19,32 @@
 (defn expt
   "Returns `base` raised to the power `exp`.
   Uses exact arithmetic for non-negative integer exponents with exact bases,
-  falling back to floating-point `Math/pow` otherwise."
+  falling back to floating-point exponentiation otherwise."
   [base exp]
-  (cond
-    (and (integer? exp) (not (neg? exp)) (not (float? base)) (not (double? base)))
-    (loop [b base
-           e exp
-           acc 1]
-      (cond
-        (zero? e) acc
-        (even? e) (recur (*' b b) (quot e 2) acc)
-        :else (recur (*' b b) (quot e 2) (*' acc b))))
+  #?(:cljs
+     (js/Math.pow base exp)
+     :default
+     (cond
+       (and (integer? exp) (not (neg? exp)) (not (float? base)) (not (double? base)))
+       (loop [b base
+              e exp
+              acc 1]
+         (cond
+           (zero? e) acc
+           (even? e) (recur (*' b b) (quot e 2) acc)
+           :else (recur (*' b b) (quot e 2) (*' acc b))))
 
-    (and (integer? exp) (neg? exp) (not (float? base)) (not (double? base)))
-    (/ 1 (expt base (- exp)))
+       (and (integer? exp) (neg? exp) (not (float? base)) (not (double? base)))
+       #?(:clj (/ 1 (expt base (- exp)))
+          :jank (let [d (expt base (- exp))]
+                  (if (integer? d)
+                    (read-string (str "1/" d))
+                    (/ 1 d))))
 
-    :else
-    (Math/pow (double base) (double exp))))
+       :else
+       #?(:clj (Math/pow (double base) (double exp))
+          :jank (cpp/pow (cpp/cast cpp/double (double base))
+                         (cpp/cast cpp/double (double exp)))))))
 
 (defn quotient
   "Returns the integer quotient of `n` divided by `d`, truncated toward zero."
@@ -72,7 +79,7 @@
 (defn- lcm-2 [a b]
   (if (or (zero? a) (zero? b))
     0
-    (abs (*' (quot a (gcd-2 a b)) b))))
+    (abs (#?(:cljs * :default *') (quot a (gcd-2 a b)) b))))
 
 (defn lcm
   "Returns the least common multiple of its integer arguments.
@@ -90,10 +97,75 @@
 (defn inexact->exact
   "Converts a number `n` to an exact integer or rational."
   [n]
-  (let [r (rationalize n)]
-    (if (and (ratio? r) (= 1 (denominator r)))
-      (numerator r)
-      r)))
+  #?(:clj
+     (let [r (rationalize n)]
+       (if (and (ratio? r) (= 1 (denominator r)))
+         (numerator r)
+         r))
+     :cljs
+     n
+     :jank
+     (cond
+       (or (integer? n) (ratio? n)) n
+       :else
+       (let [d (double n)]
+         (loop [scaled d
+                denom 1
+                steps 0]
+           (let [whole (long scaled)]
+             (if (or (== scaled whole) (>= steps 53))
+               (if (= denom 1)
+                 whole
+                 (read-string (str whole "/" denom)))
+               (recur (* scaled 2.0) (* denom 2) (inc steps)))))))))
+
+#?(:jank
+   (def ^:private radix-digits "0123456789abcdefghijklmnopqrstuvwxyz")
+   :cljs
+   (def ^:private radix-digits "0123456789abcdefghijklmnopqrstuvwxyz"))
+
+#?(:jank
+   (defn- integer->radix-string [n radix]
+     (when (or (< radix 2) (> radix 36))
+       (throw (ex-info "Radix must be between 2 and 36" {:radix radix})))
+     (if (zero? n)
+       "0"
+       (let [neg (neg? n)]
+         (loop [v (abs n)
+                chars '()]
+           (if (zero? v)
+             (apply str (if neg (cons \- chars) chars))
+             (recur (quot v radix)
+                    (cons (nth radix-digits (rem v radix)) chars))))))))
+
+#?(:jank
+   (defn- parse-radix-string [s radix]
+     (when (and (>= radix 2) (<= radix 36))
+       (let [s (str/lower-case s)
+             neg (= \- (first s))
+             digits (if (or neg (= \+ (first s))) (subs s 1) s)]
+         (when (seq digits)
+           (loop [cs (seq digits)
+                  acc 0]
+             (if-not cs
+               (if neg (- acc) acc)
+               (let [idx (str/index-of radix-digits (first cs))]
+                 (when (and idx (< idx radix))
+                   (recur (next cs) (+ (*' acc radix) idx))))))))))
+   :cljs
+   (defn- parse-radix-string [s radix]
+     (when (and (>= radix 2) (<= radix 36))
+       (let [s (str/lower-case s)
+             neg (= "-" (first s))
+             digits (if (or neg (= "+" (first s))) (subs s 1) s)]
+         (when (seq digits)
+           (loop [cs (seq digits)
+                  acc 0]
+             (if-not cs
+               (if neg (- acc) acc)
+               (let [idx (str/index-of radix-digits (first cs))]
+                 (when (and idx (< idx radix))
+                   (recur (next cs) (+ (* acc radix) idx)))))))))))
 
 (defn number->string
   "Converts number `n` to a string, optionally in base `radix` (2-36, integers only)."
@@ -101,30 +173,46 @@
   ([n radix]
    (when-not (integer? n)
      (throw (ex-info "Radix conversion requires an integer" {:n n :radix radix})))
-   (if (instance? clojure.lang.BigInt n)
-     (.toString (biginteger n) (int radix))
-     (Long/toString (long n) (int radix)))))
+   #?(:clj
+      (if (instance? clojure.lang.BigInt n)
+        (.toString (biginteger n) (int radix))
+        (Long/toString (long n) (int radix)))
+      :cljs
+      (do
+        (when (or (< radix 2) (> radix 36))
+          (throw (ex-info "Radix must be between 2 and 36" {:radix radix})))
+        (.toString n radix))
+      :jank
+      (integer->radix-string n radix))))
 
 (defn string->number
   "Parses string `s` as a number, optionally in base `radix` (2-36).
   Returns `nil` if `s` cannot be parsed as a valid number."
   ([s]
    (when (string? s)
-     (let [s (.trim ^String s)]
+     (let [s (str/trim s)]
        (when (seq s)
-         (or (try (Long/parseLong s) (catch NumberFormatException _ nil))
-             (try (BigInteger. s) (catch NumberFormatException _ nil))
-             (try (Double/parseDouble s) (catch NumberFormatException _ nil)))))))
+         #?(:clj
+            (or (try (Long/parseLong s) (catch NumberFormatException _ nil))
+                (try (BigInteger. s) (catch NumberFormatException _ nil))
+                (try (Double/parseDouble s) (catch NumberFormatException _ nil)))
+            :cljs
+            (let [n (js/Number s)]
+              (when-not (js/isNaN n) n))
+            :jank
+            (or (parse-long s)
+                (parse-double s)))))))
   ([s radix]
    (when (string? s)
-     (let [s (.trim ^String s)]
+     (let [s (str/trim s)]
        (when (seq s)
-         (or (try (Long/parseLong s (int radix)) (catch NumberFormatException _ nil))
-             (try (BigInteger. s (int radix)) (catch NumberFormatException _ nil))))))))
-
-;; ---------------------------------------------------------------------------
-;; Pairs, Lists & Predicates
-;; ---------------------------------------------------------------------------
+         #?(:clj
+            (or (try (Long/parseLong s (int radix)) (catch NumberFormatException _ nil))
+                (try (BigInteger. s (int radix)) (catch NumberFormatException _ nil)))
+            :cljs
+            (parse-radix-string s radix)
+            :jank
+            (parse-radix-string s radix)))))))
 
 (defn null?
   "Returns true if `x` is empty (`nil`, `()`, `[]`, etc.)."
@@ -207,16 +295,14 @@
   [n proc]
   (map proc (range n)))
 
-;; ---------------------------------------------------------------------------
-;; Equality & Search
-;; ---------------------------------------------------------------------------
-
 (defn eq?
   "Returns true if `x` and `y` are the exact same object (`identical?`).
   Note: unlike Scheme, Clojure symbols are not interned; use `eqv?` or `equal?`
   for value equality of symbols."
   [x y]
-  (identical? x y))
+  #?(:cljs (or (identical? x y)
+               (and (keyword? x) (keyword? y) (keyword-identical? x y)))
+     :default (identical? x y)))
 
 (defn eqv?
   "Returns true if `x` and `y` are operationally equivalent:
@@ -226,10 +312,12 @@
   (cond
     (identical? x y) true
     (and (number? x) (number? y))
-    (let [inexact? #(or (float? %) (double? %))]
-      (and (= (boolean (inexact? x)) (boolean (inexact? y)))
-           (== x y)))
-    (or (symbol? x) (keyword? x) (char? x) (boolean? x))
+    #?(:cljs (== x y)
+       :default
+       (let [inexact? #(or (float? %) (double? %))]
+         (and (= (boolean (inexact? x)) (boolean (inexact? y)))
+              (== x y))))
+    (or (symbol? x) (keyword? x) #?(:cljs false :default (char? x)) (boolean? x))
     (= x y)
     :else false))
 
@@ -270,10 +358,6 @@
   or returns `nil`."
   [k alist]
   (some #(when (eqv? k (car %)) %) alist))
-
-;; ---------------------------------------------------------------------------
-;; Higher-Order & Control Utilities
-;; ---------------------------------------------------------------------------
 
 (defn foldl
   "Left fold over one or more lists, following Scheme/Racket argument order:
@@ -317,23 +401,27 @@
   Returns `false` on the first falsy result, otherwise the last truthy result
   (or `true` if the list is empty)."
   ([pred lst]
-   (loop [s (seq lst)
-          res true]
-     (if s
+   (if-let [s (seq lst)]
+     (loop [s s]
        (let [v (pred (first s))]
          (if v
-           (recur (next s) v)
-           false))
-       res)))
+           (if-let [nxt (next s)]
+             (recur nxt)
+             v)
+           false)))
+     true))
   ([pred lst & more]
-   (loop [seqs (map seq (cons lst more))
-          res true]
+   (let [seqs (map seq (cons lst more))]
      (if (every? identity seqs)
-       (let [v (apply pred (map first seqs))]
-         (if v
-           (recur (map next seqs) v)
-           false))
-       res))))
+       (loop [seqs seqs]
+         (let [v (apply pred (map first seqs))]
+           (if v
+             (let [nxts (map next seqs)]
+               (if (every? identity nxts)
+                 (recur nxts)
+                 v))
+             false)))
+       true))))
 
 (defn ormap
   "Applies `pred` to elements of `lst` (and any additional lists) left to right.
@@ -376,19 +464,20 @@
   [& _]
   nil)
 
-(defmacro lambda
-  "Scheme alias for `fn`."
-  [& body]
-  `(fn ~@body))
-
-;; ---------------------------------------------------------------------------
-;; Procedures, Symbols, Strings & I/O
-;; ---------------------------------------------------------------------------
+#?(:cljs nil
+   :default
+   (defmacro lambda
+     "Scheme alias for `fn`."
+     [& body]
+     `(fn ~@body)))
 
 (defn procedure?
   "Returns true if `x` is a function or multimethod."
   [x]
-  (or (fn? x) (instance? clojure.lang.MultiFn x)))
+  (or (fn? x)
+      #?(:clj (instance? clojure.lang.MultiFn x)
+         :cljs (instance? MultiFn x)
+         :jank (= "multi_function" (str (type x))))))
 
 (defn symbol->string
   "Converts symbol `sym` to its string representation."
@@ -408,12 +497,12 @@
 
 (defn string-length
   "Returns the length of string `s`."
-  [^String s]
+  [s]
   (count s))
 
 (defn string-ref
   "Returns the character at index `k` of string `s`."
-  [^String s k]
+  [s k]
   (nth s k))
 
 (defn string-append
@@ -447,7 +536,14 @@
   [x]
   (print x))
 
+#?(:jank
+   (defn- terminate []
+     (cpp/std.exit (cpp/int. 0))))
+
 (defn exit
   "Exits like a scheme does"
   []
-  (System/exit 0))
+  #?(:clj (System/exit 0)
+     :cljs (when (and (exists? js/process) (.-exit js/process))
+             (.exit js/process 0))
+     :jank (terminate)))

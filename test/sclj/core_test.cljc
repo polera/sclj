@@ -13,7 +13,7 @@
   (testing "expt"
     (is (= 1 (s/expt 2 0)))
     (is (= 1024 (s/expt 2 10)))
-    (is (= 1/8 (s/expt 2 -3)))
+    (is (= #?(:cljs 0.125 :default 1/8) (s/expt 2 -3)))
     (is (= 8.0 (s/expt 2.0 3)))
     (is (= 3.0 (s/expt 9 0.5))))
 
@@ -40,7 +40,7 @@
     (is (= 5.0 (s/exact->inexact 5)))
     (is (double? (s/exact->inexact 5)))
     (is (= 5 (s/inexact->exact 5.0)))
-    (is (= 1/2 (s/inexact->exact 0.5)))
+    (is (= #?(:cljs 0.5 :default 1/2) (s/inexact->exact 0.5)))
     (is (= "42" (s/number->string 42)))
     (is (= "ff" (s/number->string 255 16)))
     (is (= "1010" (s/number->string 10 2)))
@@ -98,13 +98,13 @@
 
 (deftest equality-and-search-test
   (testing "eq?, eqv?, equal?"
-    (let [v [1 2]]
+    (let [v (vector 1 2)]
       (is (true? (s/eq? v v)))
-      (is (false? (s/eq? [1 2] [1 2]))))
+      (is (false? (s/eq? (vector 1 2) (vector 1 2)))))
     (is (true? (s/eqv? 2 2)))
-    (is (false? (s/eqv? 2 2.0)))
+    #?(:cljs nil :default (is (false? (s/eqv? 2 2.0))))
     (is (true? (s/eqv? 'a 'a)))
-    (is (false? (s/eqv? '(1 2) '(1 2))))
+    (is (false? (s/eqv? (list 1 2) (list 1 2))))
     (is (true? (s/equal? '(1 2) '(1 2)))))
 
   (testing "member, memq, memv, assq, assv"
@@ -115,7 +115,7 @@
     (is (= '(:b :c) (s/memq :b '(:a :b :c))))
     (is (= '(:b 2) (s/assq :b '((:a 1) (:b 2) (:c 3)))))
     (is (= '(2 :two) (s/assv 2 '((1 :one) (2 :two)))))
-    (is (nil? (s/assv 2.0 '((1 :one) (2 :two)))))))
+    #?(:cljs nil :default (is (nil? (s/assv 2.0 '((1 :one) (2 :two))))))))
 
 (deftest higher-order-test
   (testing "foldl and foldr"
@@ -179,7 +179,9 @@
   (testing "display"
     (is (= "hello" (with-out-str (s/display "hello"))))))
 
-(deftest no-core-collisions-test
-  (let [core-syms (set (keys (ns-publics 'clojure.core)))
-        sclj-syms (set (keys (ns-publics 'sclj.core)))]
-    (is (empty? (set/intersection core-syms sclj-syms)))))
+#?(:cljs nil
+   :default
+   (deftest no-core-collisions-test
+     (let [core-syms (set (keys (ns-publics 'clojure.core)))
+           sclj-syms (set (keys (ns-publics 'sclj.core)))]
+       (is (empty? (set/intersection core-syms sclj-syms))))))
