@@ -1,9 +1,10 @@
 HUGO ?= hugo
 CLOJURE ?= clojure
+BB ?= bb
 PYTHON ?= python3
 COMPOSE ?= podman compose
 
-.PHONY: all build test test-clojure test-site repl serve container-build container-up clean
+.PHONY: all build test test-clojure test-site repl nrepl bb-repl bb-nrepl serve container-build container-up clean
 
 all: build
 
@@ -20,6 +21,15 @@ test-site: build
 
 repl:
 	$(CLOJURE) -M -e "(require '[sclj.core :refer :all])" -r
+
+nrepl:
+	$(CLOJURE) -M:nrepl -e "(require '[sclj.core :refer :all])" -m nrepl.cmdline
+
+bb-repl:
+	$(BB) --classpath src -e "(require '[sclj.core :refer :all] 'clojure.main) (clojure.main/repl)"
+
+bb-nrepl:
+	$(BB) --classpath src -e "(require '[sclj.core :refer :all] '[babashka.nrepl.server :as nrepl]) (let [s (nrepl/start-server! {:host \"127.0.0.1\" :port 1667})] (spit \".nrepl-port\" (:port s)) @(promise))"
 
 serve:
 	$(HUGO) server --source site --destination public --bind 0.0.0.0 --port 1313 --panicOnWarning

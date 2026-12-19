@@ -10,6 +10,14 @@ Start a Clojure REPL with all Scheme built-ins available without a namespace pre
 make repl
 ```
 
+Or use Babashka for fast startup:
+
+```sh
+make bb-repl
+```
+
+For editor integration, start an nREPL server with Clojure (`make nrepl`) or Babashka (`make bb-nrepl`).
+
 ```clojure
 user=> (add1 (cadr '(10 20 30)))
 21
