@@ -1,0 +1,10 @@
+baseURL = "https://sclj.ipx.dev/"
+languageCode = "en-us"
+title = "sclj"
+enableRobotsTXT = true
+disableKinds = ["taxonomy", "term", "RSS"]
+
+[params]
+  description = "Classic Scheme built-in functions for Clojure with zero clojure.core symbol conflicts."
+  githubURL = "https://github.com/polera/sclj"
+  licenseURL = "https://github.com/polera/sclj/blob/main/LICENSE"

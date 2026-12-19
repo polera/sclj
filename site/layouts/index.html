@@ -1,0 +1,77 @@
+{{ define "main" }}
+<section class="intro">
+  <h1>Scheme built-ins for Clojure</h1>
+  <p>
+    <code>sclj</code> is a small Clojure library providing classic Scheme functions
+    (<code>add1</code>, <code>car</code>, <code>cdr</code>, <code>foldl</code>, <code>foldr</code>, <code>iota</code>, and more)
+    in a single namespace with zero <code>clojure.core</code> symbol conflicts.
+  </p>
+</section>
+
+<section id="usage">
+  <h2>Usage</h2>
+  <p>Require <code>sclj.core</code> with an alias:</p>
+  <pre><code>(require '[sclj.core :as s])
+
+(s/add1 41)              ;; =&gt; 42
+(s/sub1 42)              ;; =&gt; 41
+(s/cadr '(1 2 3))        ;; =&gt; 2
+(s/atom? 'foo)           ;; =&gt; true
+(s/iota 5 1 2)           ;; =&gt; (1 3 5 7 9)
+(s/foldr cons '() [1 2]) ;; =&gt; (1 2)</code></pre>
+
+  <p>Because no vars in <code>clojure.core</code> are shadowed, <code>:refer :all</code> also works cleanly:</p>
+  <pre><code>(ns my.app
+  (:require [sclj.core :refer :all]))
+
+(add1 (cadr '(10 20 30))) ;; =&gt; 21</code></pre>
+</section>
+
+<section id="built-ins">
+  <h2>Included built-ins</h2>
+  <dl class="api-list">
+    <div>
+      <dt>Arithmetic &amp; numbers</dt>
+      <dd>
+        <code>add1</code>, <code>sub1</code>, <code>expt</code>, <code>quotient</code>,
+        <code>remainder</code>, <code>modulo</code>, <code>gcd</code>, <code>lcm</code>,
+        <code>exact-&gt;inexact</code>, <code>inexact-&gt;exact</code>,
+        <code>number-&gt;string</code>, <code>string-&gt;number</code>
+      </dd>
+    </div>
+    <div>
+      <dt>Pairs &amp; lists</dt>
+      <dd>
+        <code>null?</code>, <code>pair?</code>, <code>atom?</code>, <code>car</code>, <code>cdr</code>,
+        <code>caar</code>..<code>cdddr</code>, <code>cadddr</code>, <code>append</code>, <code>length</code>,
+        <code>list-ref</code>, <code>list-tail</code>, <code>make-list</code>, <code>iota</code>, <code>build-list</code>
+      </dd>
+    </div>
+    <div>
+      <dt>Equality &amp; search</dt>
+      <dd>
+        <code>eq?</code>, <code>eqv?</code>, <code>equal?</code>, <code>member</code>,
+        <code>memq</code>, <code>memv</code>, <code>assq</code>, <code>assv</code>
+      </dd>
+    </div>
+    <div>
+      <dt>Higher-order &amp; control</dt>
+      <dd>
+        <code>foldl</code>, <code>foldr</code>, <code>for-each</code>, <code>andmap</code>,
+        <code>ormap</code>, <code>filter-map</code>, <code>compose</code>, <code>curry</code>,
+        <code>negate</code>, <code>void</code>, <code>lambda</code>
+      </dd>
+    </div>
+    <div>
+      <dt>Procedures, symbols, strings &amp; I/O</dt>
+      <dd>
+        <code>procedure?</code>, <code>symbol-&gt;string</code>, <code>string-&gt;symbol</code>,
+        <code>string-length</code>, <code>string-ref</code>, <code>string-append</code>,
+        <code>substring</code>, <code>string-&gt;list</code>, <code>list-&gt;string</code>,
+        <code>string=?</code>, <code>string&lt;?</code>, <code>string&gt;?</code>,
+        <code>string&lt;=?</code>, <code>string&gt;=?</code>, <code>display</code>, <code>exit</code>
+      </dd>
+    </div>
+  </dl>
+</section>
+{{ end }}

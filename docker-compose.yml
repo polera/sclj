@@ -1,0 +1,15 @@
+name: sclj-site
+
+services:
+  website:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sclj-site:latest
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
