@@ -240,20 +240,70 @@
   [x]
   (rest x))
 
-(defn caar   [x] (car (car x)))
-(defn cadr   [x] (car (cdr x)))
-(defn cdar   [x] (cdr (car x)))
-(defn cddr   [x] (cdr (cdr x)))
+(defn caar
+  "Returns `(car (car x))`."
+  [x]
+  (car (car x)))
 
-(defn caaar  [x] (car (car (car x))))
-(defn caadr  [x] (car (car (cdr x))))
-(defn cadar  [x] (car (cdr (car x))))
-(defn caddr  [x] (car (cdr (cdr x))))
-(defn cdaar  [x] (cdr (car (car x))))
-(defn cdadr  [x] (cdr (car (cdr x))))
-(defn cddar  [x] (cdr (cdr (car x))))
-(defn cdddr  [x] (cdr (cdr (cdr x))))
-(defn cadddr [x] (car (cdr (cdr (cdr x)))))
+(defn cadr
+  "Returns `(car (cdr x))`, the second element of `x`."
+  [x]
+  (car (cdr x)))
+
+(defn cdar
+  "Returns `(cdr (car x))`."
+  [x]
+  (cdr (car x)))
+
+(defn cddr
+  "Returns `(cdr (cdr x))`, dropping the first two elements of `x`."
+  [x]
+  (cdr (cdr x)))
+
+(defn caaar
+  "Returns `(car (car (car x)))`."
+  [x]
+  (car (car (car x))))
+
+(defn caadr
+  "Returns `(car (car (cdr x)))`."
+  [x]
+  (car (car (cdr x))))
+
+(defn cadar
+  "Returns `(car (cdr (car x)))`."
+  [x]
+  (car (cdr (car x))))
+
+(defn caddr
+  "Returns `(car (cdr (cdr x)))`, the third element of `x`."
+  [x]
+  (car (cdr (cdr x))))
+
+(defn cdaar
+  "Returns `(cdr (car (car x)))`."
+  [x]
+  (cdr (car (car x))))
+
+(defn cdadr
+  "Returns `(cdr (car (cdr x)))`."
+  [x]
+  (cdr (car (cdr x))))
+
+(defn cddar
+  "Returns `(cdr (cdr (car x)))`."
+  [x]
+  (cdr (cdr (car x))))
+
+(defn cdddr
+  "Returns `(cdr (cdr (cdr x)))`, dropping the first three elements of `x`."
+  [x]
+  (cdr (cdr (cdr x))))
+
+(defn cadddr
+  "Returns `(car (cdr (cdr (cdr x))))`, the fourth element of `x`."
+  [x]
+  (car (cdr (cdr (cdr x)))))
 
 (defn append
   "Concatenates zero or more lists/sequences into a single sequence."
@@ -525,11 +575,30 @@
   [chars]
   (apply str chars))
 
-(defn string=?  [s1 s2] (zero? (compare s1 s2)))
-(defn string<?  [s1 s2] (neg?  (compare s1 s2)))
-(defn string>?  [s1 s2] (pos?  (compare s1 s2)))
-(defn string<=? [s1 s2] (<=    (compare s1 s2) 0))
-(defn string>=? [s1 s2] (>=    (compare s1 s2) 0))
+(defn string=?
+  "Returns true if string `s1` is lexicographically equal to `s2`."
+  [s1 s2]
+  (zero? (compare s1 s2)))
+
+(defn string<?
+  "Returns true if string `s1` is lexicographically less than `s2`."
+  [s1 s2]
+  (neg? (compare s1 s2)))
+
+(defn string>?
+  "Returns true if string `s1` is lexicographically greater than `s2`."
+  [s1 s2]
+  (pos? (compare s1 s2)))
+
+(defn string<=?
+  "Returns true if string `s1` is lexicographically less than or equal to `s2`."
+  [s1 s2]
+  (<= (compare s1 s2) 0))
+
+(defn string>=?
+  "Returns true if string `s1` is lexicographically greater than or equal to `s2`."
+  [s1 s2]
+  (>= (compare s1 s2) 0))
 
 (defn display
   "Prints `x` to `*out*` without a trailing newline (Scheme `display`)."
